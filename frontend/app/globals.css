@@ -66,4 +66,9 @@
   @keyframes float { 50% { translate: 0 -12px; rotate: 2deg; } }
 }
 
+/* Área do consultório */
+.app { --font-sans: "Inter Variable", system-ui, sans-serif; --font-display: var(--font-sans); --color-brand: #165265; --color-brand-dark: #114150; --color-brand-pale: #ebf3f5; font-family: var(--font-sans); }
+.sensitive { transition: filter 0.25s ease; }
+.privacy .sensitive { filter: blur(6px); user-select: none; }
+
 @media print { aside, header, nav { display: none !important; } }

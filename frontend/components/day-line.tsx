@@ -33,7 +33,7 @@ export function DayLine({ sessions, now, onOpen }: { sessions: Pick<Appt, "id" |
             className={cx("absolute h-[54px] overflow-hidden rounded-md border-l-4 px-2 py-1.5 text-left leading-tight enabled:hover:brightness-95", s.status === "completed" && "opacity-65", s.status === "no_show" && "opacity-65 [&_b]:line-through")}
             style={{ left: `calc(${pos(s.start)} + 1px)`, width: `calc(${(s.duration / span) * 100}% - 2px)`, top: 26 + s.lane * 60, borderColor: `var(--prof-${s.professional.color % 6})`, background: `color-mix(in srgb, var(--prof-${s.professional.color % 6}) 14%, white)` }}>
             <span className="nums block text-xs">{hm(s.starts_at)}</span>
-            <b className="block truncate text-sm font-medium">{s.patient.name.split(" ")[0]}</b>
+            <b className="sensitive block truncate text-sm font-medium">{s.patient.name.split(" ")[0]}</b>
           </button>
         ))}
         {current !== null && current >= from && current <= to && (
@@ -44,7 +44,7 @@ export function DayLine({ sessions, now, onOpen }: { sessions: Pick<Appt, "id" |
         {placed.map((s) => (
           <li key={s.id}><button type="button" onClick={() => onOpen?.(s.id)} className="flex min-h-12 w-full items-center gap-3 py-2 text-left">
             <span className="nums w-12 font-medium">{hm(s.starts_at)}</span><i className="h-8 w-1 rounded" style={{ background: `var(--prof-${s.professional.color % 6})` }} />
-            <span className="min-w-0 truncate">{s.patient.name}</span>
+            <span className="sensitive min-w-0 truncate">{s.patient.name}</span>
           </button></li>
         ))}
       </ol>

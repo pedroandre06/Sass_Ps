@@ -1,6 +1,6 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, CalendarDays, ChartColumn, FileLock2, LayoutDashboard, LogOut, Menu, MessageCircle, Search, Settings, UserRound, Users, Wallet, X } from "lucide-react";
+import { Bell, CalendarDays, ChartColumn, Eye, EyeOff, FileLock2, LayoutDashboard, LogOut, Menu, MessageCircle, Search, Settings, UserRound, Users, Wallet, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -34,7 +34,7 @@ export function useLogout(to = "/entrar") {
 export function Shell({ children }: { children: React.ReactNode }) {
   const { data: me, error, refetch } = useMe();
   const router = useRouter(), path = usePathname();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), [hidden, setHidden] = useState(false);
   const logout = useLogout();
   useEffect(() => { setOpen(false); }, [path]);
   useEffect(() => {
@@ -50,13 +50,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <nav aria-label="Principal" className="flex-1 space-y-0.5 overflow-y-auto px-3">
       {NAV.filter((n) => n.show(me)).map(({ href, label, icon: Icon }) => {
         const on = path === href || path.startsWith(`${href}/`);
-        return <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cx("flex min-h-10 items-center gap-3 rounded-lg px-3 font-medium", on ? "bg-brand-pale text-brand-dark" : "text-soft hover:bg-mist hover:text-ink")}><Icon className="size-[1.15rem]" strokeWidth={1.9} />{label}</Link>;
+        return <Link key={href} href={href} aria-current={on ? "page" : undefined} className={cx("flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-medium", on ? "bg-brand-pale font-semibold text-brand" : "text-soft hover:bg-mist hover:text-ink")}><Icon className="size-[1.15rem]" strokeWidth={1.9} />{label}</Link>;
       })}
     </nav>
   );
   const side = (
     <>
-      <div className="flex h-16 shrink-0 items-center px-5"><Link href="/painel"><Logo /></Link></div>
+      <div className="mb-3 flex h-16 shrink-0 items-center border-b border-line px-5"><Link href="/painel"><Logo /></Link></div>
       {nav}
       <div className="flex items-center gap-3 border-t border-line p-4">
         <Avatar name={me.name} />
@@ -66,16 +66,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
     </>
   );
   return (
-    <div className="lg:pl-60">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-line bg-paper lg:flex">{side}</aside>
+    <div className={cx("app min-h-dvh lg:pl-64", hidden && path === "/painel" && "privacy")}>
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-line bg-paper lg:flex">{side}</aside>
       {open && (
         <div className="fixed inset-0 z-40 bg-ink/40 lg:hidden" onClick={() => setOpen(false)}>
           <aside className="flex h-full w-[min(17rem,85vw)] flex-col bg-paper" onClick={(e) => e.stopPropagation()}>{side}</aside>
         </div>
       )}
-      <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-line bg-mist/95 px-4 sm:px-8">
+      <header className="sticky top-0 z-10 flex h-16 items-center gap-2 border-b border-line bg-paper/90 px-4 backdrop-blur-md sm:px-8">
         <button type="button" onClick={() => setOpen(true)} aria-label="Abrir menu" className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-paper lg:hidden"><Menu className="size-5" /></button>
         <PatientSearch />
+        {path === "/painel" && (
+          <button type="button" onClick={() => setHidden(!hidden)} aria-pressed={hidden} aria-label="Modo privacidade" title="Ocultar ou mostrar valores e nomes de pacientes no painel" className={cx("flex h-10 shrink-0 items-center gap-2 rounded-xl border border-line px-3 text-xs font-medium hover:bg-brand-pale", hidden ? "bg-brand-pale text-brand" : "text-soft")}>
+            {hidden ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}<span className="hidden sm:inline">{hidden ? "Privado" : "Privacidade"}</span>
+          </button>
+        )}
         <Notifications />
       </header>
       <PlanBanner me={me} />
@@ -116,26 +121,32 @@ function PatientSearch() {
   const term = useDebounced(text.trim()), router = useRouter();
   const q = useApi(open && term.length > 1 ? "/patients" : null, { search: term, size: 6 });
   const ref = useOutside(() => setOpen(false));
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); input.current?.focus(); } };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, []);
   const items: any[] = q.data?.items ?? [];
   const go = (id: string) => { setOpen(false); setText(""); router.push(`/pacientes/${id}`); };
   return (
     <div ref={ref} className="relative min-w-0 flex-1">
       <Search className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-soft" />
-      <input type="search" role="combobox" aria-label="Buscar paciente" aria-expanded={open && term.length > 1} aria-controls="busca-lista" placeholder="Buscar paciente por nome, telefone ou CPF" value={text}
+      <input ref={input} type="search" role="combobox" aria-label="Buscar paciente" aria-expanded={open && term.length > 1} aria-controls="busca-lista" placeholder="Buscar paciente por nome, telefone ou CPF" value={text}
         onFocus={() => setOpen(true)} onChange={(e) => { setText(e.target.value); setOpen(true); setIndex(0); }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") { e.preventDefault(); setIndex((i) => Math.min(i + 1, items.length - 1)); }
           if (e.key === "ArrowUp") { e.preventDefault(); setIndex((i) => Math.max(i - 1, 0)); }
           if (e.key === "Enter" && items[index]) go(items[index].id);
         }}
-        className="h-10 w-full max-w-md rounded-lg border border-transparent bg-transparent pr-3 pl-10 text-ellipsis placeholder:text-soft hover:border-line focus:border-line focus:bg-paper focus:outline-2 focus:outline-brand/25" />
+        className="h-10 w-full max-w-md rounded-xl border border-line bg-mist pr-3 pl-10 text-sm text-ellipsis placeholder:text-soft focus:border-line focus:bg-paper focus:outline-2 focus:outline-brand/25" />
       {open && term.length > 1 && (
         <ul id="busca-lista" role="listbox" className="absolute top-12 left-0 w-full max-w-md overflow-hidden rounded-xl border border-line bg-paper py-1 shadow-lg">
           {q.data && !items.length && <li className="px-4 py-3 text-soft">Nenhum paciente encontrado.</li>}
           {!q.data && <li className="px-4 py-3 text-soft">Buscando…</li>}
           {items.map((p, i) => (
             <li key={p.id} role="option" aria-selected={i === index}><button type="button" tabIndex={-1} onClick={() => go(p.id)} onPointerEnter={() => setIndex(i)} className={cx("flex w-full items-center gap-3 px-4 py-2 text-left", i === index && "bg-mist")}>
-              <Avatar name={p.full_name} color={p.professional.color} /><span className="min-w-0"><b className="block truncate font-medium">{p.full_name}</b><span className="text-sm text-soft">{phone(p.whatsapp ?? p.phone) || p.professional.name}</span></span>
+              <Avatar name={p.full_name} color={p.professional.color} /><span className="min-w-0"><b className="sensitive block truncate font-medium">{p.full_name}</b><span className="text-sm text-soft">{phone(p.whatsapp ?? p.phone) || p.professional.name}</span></span>
             </button></li>
           ))}
         </ul>
@@ -166,7 +177,7 @@ function Notifications() {
             {!q.data?.length && <li className="px-4 py-6 text-center text-soft">Nenhum aviso por enquanto.</li>}
             {q.data?.map((n) => (
               <li key={n.id}><Link href={n.link ?? "/painel"} onClick={() => { if (unread) api.post("/notifications/read").then(() => client.invalidateQueries({ queryKey: ["/notifications"] })).catch(() => {}); setOpen(false); }} className={cx("block px-4 py-3 hover:bg-mist", !n.read && "bg-brand-pale/50")}>
-                <b className="block font-medium">{n.title}</b>{n.body && <span className="block text-soft">{n.body}</span>}<span className="nums text-sm text-soft">{moment(n.at)}</span>
+                <b className="block font-medium">{n.title}</b>{n.body && <span className="sensitive block text-soft">{n.body}</span>}<span className="nums text-sm text-soft">{moment(n.at)}</span>
               </Link></li>
             ))}
           </ul>

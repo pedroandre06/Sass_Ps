@@ -1,5 +1,6 @@
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/figtree";
+import "@fontsource-variable/inter";
 import "@fontsource-variable/plus-jakarta-sans";
 import type { Metadata } from "next";
 import { Providers } from "@/components/providers";
