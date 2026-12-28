@@ -65,6 +65,7 @@ Os testes usam um PostgreSQL de verdade e apagam o banco `alento_test` a cada ex
 ## Documentação
 
 - [Arquitetura](docs/arquitetura.md): pastas, decisões e regras de negócio
+- [Interface](docs/interface.md): temas, telas de acesso, painel e modo privacidade
 - [Banco de dados](docs/banco-de-dados.md): tabelas e relacionamentos
 - [Integrações](docs/integracoes.md): WhatsApp, e-mail, Mercado Pago, Stripe e Google Calendar
 - [Publicação](docs/publicacao.md): servidor, backup, atualização e troca de chaves

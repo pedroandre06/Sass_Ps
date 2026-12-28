@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alento — Painel do Consultório</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        alento: {
+                            DEFAULT: '#165265',
+                            hover: '#114150',
+                            soft: '#EBF3F5',
+                            bg: '#F4F7F8',
+                            border: '#E2E8F0',
+                        }
+                    },
+                    boxShadow: {
+                        'card': '0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.04)',
+                        'card-hover': '0 10px 25px -5px rgba(22, 82, 101, 0.08), 0 4px 10px -6px rgba(15, 23, 42, 0.04)',
+                        'modal': '0 20px 50px -12px rgba(15, 23, 42, 0.25)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Suavidade geral e scrollbar discreta */
+        body {
+            background-color: #F4F7F8;
+            color: #0F172A;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+
+        /* Modo Privacidade: desfoca valores e nomes de pacientes */
+        .privacy-active .sensitive-data {
+            filter: blur(6px);
+            user-select: none;
+            transition: filter 0.25s ease;
+        }
+        .sensitive-data {
+            transition: filter 0.25s ease;
+        }
+
+        /* Animações suaves para modais e toasts */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(12px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex bg-[#F4F7F8] text-slate-900">
+
+    <!-- Overlay escuro para o menu mobile -->
+    <div id="mobile-overlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-30 hidden lg:hidden animate-fade-in"></div>
+
+    <!-- ==========================================
+         1. SIDEBAR LATERAL FIXA (Drawer no Mobile)
+    =========================================== -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-white border-r border-[#E2E8F0] flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out flex-shrink-0">
+        
+        <div class="flex flex-col flex-1 overflow-y-auto">
+            <!-- Topo da Sidebar: Logo Alento -->
+            <div class="h-16 px-5 flex items-center justify-between border-b border-slate-100">
+                <a href="#" class="flex items-center gap-2.5 group">
+                    <div class="w-9 h-9 rounded-xl bg-[#165265] flex items-center justify-center shadow-sm group-hover:bg-[#114150] transition-colors">
+                        <!-- Ícone de onda (identidade Alento) -->
+                        <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 14c1.5-4.5 3.5-7 5-7s3.5 10 5.5 10 3.5-5.5 5-7.5c.8-1 1.8-.5 2.5.5"/>
+                        </svg>
+                    </div>
+                    <span class="text-xl font-bold tracking-tight text-slate-900">Alento</span>
+                </a>
+                <!-- Botão fechar apenas no mobile -->
+                <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100" aria-label="Fechar menu">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Itens de Navegação -->
+            <nav class="p-3 space-y-1 flex-1" aria-label="Menu principal">
+                <a href="#" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#EBF3F5] text-[#165265] font-semibold text-sm transition-colors">
+                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                    Painel
+                </a>
+                <a href="#" onclick="showToast('Navegação', 'Abrindo Agenda completa...', 'info'); return false;" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition-colors">
+                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                    Agenda
+                </a>
+                <a href="#" onclick="showToast('Navegação', 'Abrindo lista de Pacientes...', 'info'); return false;" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition-colors">
+                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+                    Pacientes
+                </a>
+                <a href="#" onclick="showToast('Navegação', 'Abrindo Prontuários clínicos...', 'info'); return false;" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition-colors">
+                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+                    Prontuários
+                </a>
+                <a href="#" onclick="showToast('Navegação', 'Abrindo módulo Financeiro...', 'info'); return false;" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition-colors">
+                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+                    Financeiro
+                </a>
+                <a href="#" onclick="showToast('Navegação', 'Abrindo Lembretes automáticos...', 'info'); return false;" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition-colors">
+                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+                    Lembretes
+                </a>
+                <a href="#" onclick="showToast('Navegação', 'Abrindo Relatórios...', 'info'); return false;" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition-colors">
+                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+                    Relatórios
+                </a>
+                <a href="#" onclick="showToast('Navegação', 'Abrindo gestão de Equipe...', 'info'); return false;" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition-colors">
+                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                    Equipe
+                </a>
+                <a href="#" onclick="showToast('Navegação', 'Abrindo Configurações...', 'info'); return false;" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition-colors">
+                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+                    Configurações
+                </a>
+            </nav>
+        </div>
+
+        <!-- Rodapé do Menu: Perfil do Usuário -->
+        <div class="p-3 border-t border-slate-100 relative">
+            <div class="flex items-center justify-between gap-2 p-2 rounded-xl hover:bg-slate-50 transition-colors">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-full bg-[#EBF3F5] text-[#165265] font-bold text-sm flex items-center justify-center flex-shrink-0 border border-[#165265]/15">
+                        A
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-slate-900 truncate">Ana Souza</p>
+                        <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider truncate">Consultório Exemplo</p>
+                    </div>
+                </div>
+                <button onclick="showToast('Sair', 'Você encerrou sua sessão com segurança.', 'info')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Sair do sistema" aria-label="Sair">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ==========================================
+         CONTEÚDO PRINCIPAL
+    =========================================== -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+        <!-- 2. BARRA SUPERIOR (Topbar) -->
+        <header class="sticky top-0 z-20 h-16 bg-white/90 backdrop-blur-md border-b border-[#E2E8F0] px-4 sm:px-8 flex items-center justify-between gap-4">
+            
+            <div class="flex items-center gap-3 flex-1 max-w-xl">
+                <!-- Botão hambúrguer no mobile -->
+                <button onclick="toggleSidebar(true)" class="lg:hidden p-2 -ml-2 rounded-xl text-slate-600 hover:bg-slate-100" aria-label="Abrir menu">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+
+                <!-- Campo de busca estilizado -->
+                <div class="relative flex-1">
+                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35"/></svg>
+                    </span>
+                    <input 
+                        id="global-search"
+                        type="text" 
+                        placeholder="Buscar paciente por nome, telefone ou CPF"
+                        class="w-full pl-10 pr-20 py-2 bg-[#F4F7F8] hover:bg-slate-100/80 focus:bg-white border border-[#E2E8F0] focus:border-[#165265] focus:ring-4 focus:ring-[#165265]/10 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none transition-all"
+                    >
+                    <kbd class="hidden sm:inline-flex items-center gap-0.5 absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[11px] font-medium text-slate-400 bg-white border border-slate-200 rounded-md shadow-xs">
+                        Ctrl + K
+                    </kbd>
+                </div>
+            </div>
+
+            <!-- Ações à direita: Modo Privacidade & Notificações -->
+            <div class="flex items-center gap-2">
+                <!-- Botão Modo Privacidade -->
+                <button 
+                    id="privacy-btn"
+                    onclick="togglePrivacyMode()"
+                    class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#EBF3F5] hover:border-[#165265]/30 text-slate-600 hover:text-[#165265] text-xs font-medium transition-all"
+                    title="Ocultar ou mostrar valores financeiros e nomes de pacientes"
+                >
+                    <svg id="privacy-eye-open" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    <svg id="privacy-eye-closed" class="w-4 h-4 hidden text-[#165265]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
+                    <span id="privacy-label" class="hidden sm:inline">Privacidade</span>
+                </button>
+
+                <!-- Botão Notificações -->
+                <button 
+                    onclick="showToast('Notificações', 'Você tem 1 sessão passada aguardando confirmação de status.', 'warning')"
+                    class="relative p-2 rounded-xl border border-[#E2E8F0] bg-white hover:bg-slate-50 text-slate-600 transition-colors"
+                    aria-label="Notificações"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                    <span id="notification-badge" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                        1
+                    </span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Área Principal de Conteúdo -->
+        <main class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+            <!-- 3. CABEÇALHO DA PÁGINA -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900">
+                        Segunda-feira, 28 de dezembro
+                    </h1>
+                    <p id="sessions-today-subtitle" class="text-sm text-slate-500 mt-1">
+                        2 sessões hoje
+                    </p>
+                </div>
+                <button 
+                    onclick="openScheduleModal()"
+                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#165265] hover:bg-[#114150] active:scale-[0.98] text-white text-sm font-semibold rounded-xl shadow-sm hover:shadow-md transition-all"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                    Agendar sessão
+                </button>
+            </div>
+
+            <!-- 4. LINHA DO TEMPO DO DIA (08h às 17h) -->
+            <section class="bg-white border border-[#E2E8F0] rounded-2xl shadow-card p-4 sm:p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Linha do tempo do dia</span>
+                    <div class="flex items-center gap-3 text-xs text-slate-500">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span> Pendente</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-[#165265]"></span> Confirmada</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Realizada</span>
+                    </div>
+                </div>
+
+                <!-- Container com scroll horizontal no mobile -->
+                <div class="overflow-x-auto pb-2">
+                    <div id="timeline-grid" class="relative min-w-[780px] h-28 flex border-t border-slate-100 pt-2">
+                        <!-- Colunas de horas renderizadas via JS -->
+                        
+                        <!-- Linha de horário atual (17:21) -->
+                        <div id="current-time-line" class="absolute top-0 bottom-0 z-10 pointer-events-none flex flex-col items-center" style="left: 93.5%;">
+                            <span class="px-1.5 py-0.5 -mt-1 rounded-md bg-rose-600 text-white text-[10px] font-bold shadow-sm">
+                                17:21
+                            </span>
+                            <div class="w-[2px] flex-1 bg-rose-500/80 rounded-full"></div>
+                        </div>
+
+                        <!-- Container de blocos de sessão -->
+                        <div id="timeline-sessions-layer" class="absolute inset-x-0 top-8 bottom-1 pointer-events-none"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. BANNER DE ALERTA ACIONÁVEL -->
+            <div id="pending-banner" class="bg-[#FEF3C7] border border-amber-300/60 rounded-2xl px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all duration-300">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-xl bg-amber-200/70 text-amber-800 flex items-center justify-center flex-shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    </div>
+                    <p id="pending-banner-text" class="text-sm font-medium text-amber-900">
+                        1 sessão passada ainda não foi marcada como realizada ou falta
+                    </p>
+                </div>
+                <button 
+                    onclick="openSessionModal(1)"
+                    class="inline-flex items-center justify-center px-4 py-2 bg-amber-900 hover:bg-amber-950 text-white text-xs font-semibold rounded-xl shadow-xs transition-colors flex-shrink-0"
+                >
+                    Revisar agora
+                </button>
+            </div>
+
+            <!-- 6. GRID DE 3 CARDS DE MÉTRICAS (KPIs) -->
+            <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                
+                <!-- Card 1: Sessões em dezembro de 2026 -->
+                <div class="bg-white border border-[#E2E8F0] rounded-2xl shadow-card hover:shadow-card-hover p-5 flex flex-col justify-between transition-shadow">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-800">Sessões em dezembro de 2026</h3>
+                        
+                        <div class="mt-4 flex items-baseline justify-between">
+                            <div>
+                                <p class="text-xs font-medium text-slate-500">Comparecimento</p>
+                                <p id="kpi-attendance" class="text-3xl font-bold text-[#165265] tracking-tight mt-0.5">100%</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full bg-[#EBF3F5] text-[#165265] text-xs font-semibold">Ótimo</span>
+                        </div>
+
+                        <!-- Barra de progresso horizontal -->
+                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-3">
+                            <div id="kpi-attendance-bar" class="h-full bg-[#165265] rounded-full transition-all duration-500" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 pt-4 mt-5 border-t border-slate-100">
+                        <div>
+                            <p class="text-[11px] font-medium text-slate-500">Realizadas</p>
+                            <p id="kpi-done" class="text-lg font-bold text-slate-900 mt-0.5">1</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-medium text-slate-500">Agendadas</p>
+                            <p id="kpi-scheduled" class="text-lg font-bold text-slate-900 mt-0.5">1</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-medium text-slate-500">Canceladas</p>
+                            <p id="kpi-canceled" class="text-lg font-bold text-slate-900 mt-0.5">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Financeiro -->
+                <div class="bg-white border border-[#E2E8F0] rounded-2xl shadow-card hover:shadow-card-hover p-5 flex flex-col justify-between transition-shadow">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-semibold text-slate-800">Financeiro</h3>
+                            <a href="#" onclick="showToast('Financeiro', 'Abrindo relatório financeiro completo...', 'info'); return false;" class="text-xs font-semibold text-[#165265] hover:underline underline-offset-4">
+                                Abrir →
+                            </a>
+                        </div>
+
+                        <div class="mt-4">
+                            <p class="text-xs font-medium text-slate-500">Recebido no mês</p>
+                            <p id="kpi-fin-month" class="sensitive-data text-3xl font-bold text-emerald-700 tracking-tight mt-0.5">R$ 100</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 pt-4 mt-5 border-t border-slate-100">
+                        <div>
+                            <p class="text-[11px] font-medium text-slate-500">No ano</p>
+                            <p id="kpi-fin-year" class="sensitive-data text-sm font-bold text-slate-900 mt-1">R$ 100</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-medium text-slate-500">Pendente</p>
+                            <p id="kpi-fin-pending" class="sensitive-data text-sm font-bold text-amber-600 mt-1">R$ 100</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-medium text-slate-500">Em atraso</p>
+                            <p class="sensitive-data text-sm font-bold text-slate-400 mt-1">R$ 0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Pacientes -->
+                <div class="bg-white border border-[#E2E8F0] rounded-2xl shadow-card hover:shadow-card-hover p-5 flex flex-col justify-between transition-shadow">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-semibold text-slate-800">Pacientes</h3>
+                            <a href="#" onclick="showToast('Pacientes', 'Abrindo gestão de pacientes...', 'info'); return false;" class="text-xs font-semibold text-[#165265] hover:underline underline-offset-4">
+                                Abrir →
+                            </a>
+                        </div>
+
+                        <div class="mt-4">
+                            <p class="text-xs font-medium text-slate-500">Ativos</p>
+                            <p class="text-3xl font-bold text-slate-900 tracking-tight mt-0.5">1</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 pt-4 mt-5 border-t border-slate-100">
+                        <div>
+                            <p class="text-[11px] font-medium text-slate-500">Cadastrados</p>
+                            <p class="text-lg font-bold text-slate-900 mt-0.5">1</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-medium text-slate-500">Novos no mês</p>
+                            <p class="text-lg font-bold text-[#165265] mt-0.5">1</p>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-medium text-slate-500">Inativos</p>
+                            <p class="text-lg font-bold text-slate-400 mt-0.5">0</p>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- 7. SEÇÃO INFERIOR EM 2 COLUNAS -->
+            <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                
+                <!-- Esquerda: Próximas sessões (5 colunas) -->
+                <div class="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-2xl shadow-card p-5 flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-sm font-semibold text-slate-800">Próximas sessões</h3>
+                        <a href="#" onclick="showToast('Agenda', 'Exibindo todas as próximas sessões...', 'info'); return false;" class="text-xs font-semibold text-[#165265] hover:underline underline-offset-4">
+                            Ver agenda
+                        </a>
+                    </div>
+
+                    <div id="upcoming-list" class="space-y-3 flex-1">
+                        <!-- Item principal -->
+                        <div class="p-3.5 rounded-xl bg-[#F4F7F8] hover:bg-[#EBF3F5] border border-slate-200/70 flex items-center justify-between gap-3 transition-colors">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-1 h-10 rounded-full bg-[#165265] flex-shrink-0"></div>
+                                <div class="min-w-0">
+                                    <p class="sensitive-data text-sm font-semibold text-slate-900 truncate">Marina Alves</p>
+                                    <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                                        <span>Seg, 11/01 · 14:25</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-medium text-slate-600">Presencial</span>
+                                    </p>
+                                </div>
+                            </div>
+                            <button onclick="showToast('Prontuário', 'Visualizando detalhes da sessão de Marina Alves.', 'info')" class="p-2 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-[#165265] hover:border-[#165265]/40 transition-colors flex-shrink-0" title="Visualizar sessão">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Direita: Evolução do faturamento (7 colunas) -->
+                <div class="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-2xl shadow-card p-5 flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h3 class="text-sm font-semibold text-slate-800">Evolução do faturamento</h3>
+                            <p class="text-xs text-slate-400 mt-0.5">Últimos 6 meses</p>
+                        </div>
+                        <button onclick="showToast('Tabela Financeira', 'Exibição em tabela simulada para demonstração.', 'info')" class="text-xs font-semibold text-[#165265] hover:underline underline-offset-4">
+                            Ver tabela
+                        </button>
+                    </div>
+
+                    <!-- Gráfico SVG limpo e responsivo -->
+                    <div class="flex-1 flex flex-col justify-end pt-2">
+                        <div id="revenue-chart" class="sensitive-data w-full h-44 flex items-end justify-between gap-2 sm:gap-4 px-2 border-b border-slate-100 pb-2">
+                            <!-- Barras geradas via JS -->
+                        </div>
+                        <div class="flex items-center justify-between px-2 pt-2 text-[11px] font-medium text-slate-400">
+                            <span>Jul</span>
+                            <span>Ago</span>
+                            <span>Set</span>
+                            <span>Out</span>
+                            <span>Nov</span>
+                            <span class="text-[#165265] font-semibold">Dez</span>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <!-- ==========================================
+         MODAL 1: AÇÃO RÁPIDA DA SESSÃO (Clique na timeline / Revisar)
+    =========================================== -->
+    <div id="session-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-modal border border-slate-200 max-w-md w-full p-6 animate-slide-up">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <span id="modal-session-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold mb-2"></span>
+                    <h3 id="modal-session-patient" class="sensitive-data text-lg font-bold text-slate-900">Marina Alves</h3>
+                    <p id="modal-session-meta" class="text-sm text-slate-500 mt-0.5"></p>
+                </div>
+                <button onclick="closeSessionModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2.5 mt-6">
+                <button onclick="updateSessionStatus('realizada')" class="w-full py-2.5 px-4 bg-[#165265] hover:bg-[#114150] text-white text-sm font-semibold rounded-xl flex items-center justify-center gap-2 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    Marcar como realizada
+                </button>
+                <button onclick="updateSessionStatus('falta')" class="w-full py-2.5 px-4 bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-semibold rounded-xl flex items-center justify-center gap-2 border border-rose-200/70 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    Marcar falta
+                </button>
+                <button onclick="closeSessionModal(); showToast('Prontuário', 'Abrindo prontuário clínico do paciente.', 'info')" class="w-full py-2.5 px-4 bg-[#F4F7F8] hover:bg-[#EBF3F5] text-slate-700 text-sm font-semibold rounded-xl flex items-center justify-center gap-2 border border-slate-200 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>
+                    Abrir prontuário
+                </button>
+                <button onclick="closeSessionModal()" class="w-full py-2 text-xs font-medium text-slate-400 hover:text-slate-600 transition-colors mt-1">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         MODAL 2: AGENDAR NOVA SESSÃO
+    =========================================== -->
+    <div id="schedule-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+        <div class="bg-white rounded-2xl shadow-modal border border-slate-200 max-w-md w-full p-6 animate-slide-up">
+            <div class="flex items-center justify-between mb-5">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900">Agendar sessão</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Segunda-feira, 28 de dezembro</p>
+                </div>
+                <button onclick="closeScheduleModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="schedule-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Paciente</label>
+                    <input type="text" id="new-patient" required placeholder="Ex: Marina Silva" class="w-full px-3.5 py-2.5 bg-[#F4F7F8] border border-[#E2E8F0] rounded-xl text-sm focus:bg-white focus:border-[#165265] focus:ring-4 focus:ring-[#165265]/10 focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Horário</label>
+                        <input type="time" id="new-time" required value="11:00" min="08:00" max="17:30" class="w-full px-3.5 py-2.5 bg-[#F4F7F8] border border-[#E2E8F0] rounded-xl text-sm focus:bg-white focus:border-[#165265] focus:ring-4 focus:ring-[#165265]/10 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Valor (R$)</label>
+                        <input type="number" id="new-price" required value="150" min="0" step="10" class="w-full px-3.5 py-2.5 bg-[#F4F7F8] border border-[#E2E8F0] rounded-xl text-sm focus:bg-white focus:border-[#165265] focus:ring-4 focus:ring-[#165265]/10 focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Modalidade</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="new-type" value="Online" checked class="peer sr-only">
+                            <div class="py-2.5 text-center rounded-xl border border-[#E2E8F0] text-sm font-medium text-slate-600 peer-checked:bg-[#EBF3F5] peer-checked:border-[#165265] peer-checked:text-[#165265] transition-all">
+                                Online
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="new-type" value="Presencial" class="peer sr-only">
+                            <div class="py-2.5 text-center rounded-xl border border-[#E2E8F0] text-sm font-medium text-slate-600 peer-checked:bg-[#EBF3F5] peer-checked:border-[#165265] peer-checked:text-[#165265] transition-all">
+                                Presencial
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeScheduleModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#165265] hover:bg-[#114150] text-white text-sm font-semibold shadow-sm transition-colors">
+                        Salvar sessão
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         TOAST DE NOTIFICAÇÃO
+    =========================================== -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm w-full bg-white border border-slate-200 rounded-2xl shadow-modal p-4 flex items-start gap-3 transition-all duration-300 transform translate-y-4 opacity-0">
+        <div id="toast-icon" class="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"></div>
+        <div class="flex-1">
+            <h4 id="toast-title" class="text-sm font-semibold text-slate-900"></h4>
+            <p id="toast-msg" class="text-xs text-slate-500 mt-0.5 leading-relaxed"></p>
+        </div>
+        <button onclick="hideToast()" class="text-slate-400 hover:text-slate-600 p-0.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+    </div>
+
+    <!-- ==========================================
+         JAVASCRIPT PURO (ESTADO & INTERAÇÕES)
+    =========================================== -->
+    <script>
+        // Estado inicial da aplicação
+        let sessions = [
+            { id: 1, patient: 'Marina Alves', time: '09:00', type: 'Online', status: 'pendente', price: 100 },
+            { id: 2, patient: 'Marina Alves', time: '14:25', type: 'Presencial', status: 'confirmada', price: 100 }
+        ];
+
+        let metrics = {
+            done: 1,
+            scheduled: 1,
+            canceled: 0,
+            receivedMonth: 100,
+            receivedYear: 100,
+            pendingFinance: 100
+        };
+
+        const monthlyRevenue = [
+            { label: 'Jul', value: 0 },
+            { label: 'Ago', value: 120 },
+            { label: 'Set', value: 200 },
+            { label: 'Out', value: 150 },
+            { label: 'Nov', value: 180 },
+            { label: 'Dez', value: 100 }
+        ];
+
+        let activeSessionId = null;
+        let isPrivacyOn = false;
+
+        // 1. Renderizar grade da linha do tempo (08h às 17h)
+        function initTimelineGrid() {
+            const grid = document.getElementById('timeline-grid');
+            for (let hour = 8; hour <= 17; hour++) {
+                const col = document.createElement('div');
+                col.className = 'flex-1 border-l border-slate-100 first:border-l-0 pl-2 text-[11px] font-medium text-slate-400';
+                col.textContent = `${String(hour).padStart(2, '0')}h`;
+                grid.insertBefore(col, document.getElementById('current-time-line'));
+            }
+            renderTimelineSessions();
+        }
+
+        // Calcula posição percentual na linha do tempo (08:00 = 0%, 18:00 = 100%)
+        function timeToPercent(timeStr) {
+            const [h, m] = timeStr.split(':').map(Number);
+            const totalMinutes = (h - 8) * 60 + m;
+            const maxMinutes = 10 * 60; // 08h às 18h
+            return Math.max(0, Math.min(88, (totalMinutes / maxMinutes) * 100));
+        }
+
+        // 2. Renderizar blocos de sessão na timeline
+        function renderTimelineSessions() {
+            const layer = document.getElementById('timeline-sessions-layer');
+            layer.innerHTML = '';
+
+            sessions.forEach(s => {
+                const leftPct = timeToPercent(s.time);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => openSessionModal(s.id);
+
+                let borderColor = 'border-l-[#165265]';
+                let bgColor = 'bg-[#EBF3F5]/90 hover:bg-[#EBF3F5]';
+                let statusText = 'Confirmada';
+                let badgeClass = 'bg-white text-[#165265] border-[#165265]/20';
+
+                if (s.status === 'pendente') {
+                    borderColor = 'border-l-amber-500';
+                    bgColor = 'bg-amber-50 hover:bg-amber-100/80';
+                    statusText = 'Pendente';
+                    badgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
+                } else if (s.status === 'realizada') {
+                    borderColor = 'border-l-emerald-500';
+                    bgColor = 'bg-emerald-50 hover:bg-emerald-100/80';
+                    statusText = 'Realizada';
+                    badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                } else if (s.status === 'falta') {
+                    borderColor = 'border-l-rose-500';
+                    bgColor = 'bg-rose-50/70 hover:bg-rose-50 opacity-75';
+                    statusText = 'Falta';
+                    badgeClass = 'bg-rose-100 text-rose-700 border-rose-200';
+                }
+
+                btn.className = `pointer-events-auto absolute top-0 bottom-0 min-w-[132px] max-w-[155px] px-2.5 py-1.5 rounded-xl border border-slate-200/80 border-l-4 ${borderColor} ${bgColor} shadow-xs hover:shadow-md transition-all text-left flex flex-col justify-center`;
+                btn.style.left = `${leftPct}%`;
+
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-[11px] font-bold text-slate-700">${s.time}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold border ${badgeClass}">${s.type}</span>
+                    </div>
+                    <p class="sensitive-data text-xs font-semibold text-slate-900 truncate mt-0.5">${s.patient}</p>
+                    <p class="text-[10px] text-slate-500">${statusText}</p>
+                `;
+                layer.appendChild(btn);
+            });
+
+            document.getElementById('sessions-today-subtitle').textContent = `${sessions.length} ${sessions.length === 1 ? 'sessão hoje' : 'sessões hoje'}`;
+            updatePendingBanner();
+        }
+
+        // 3. Atualizar Banner de Alerta e Badge de Notificação
+        function updatePendingBanner() {
+            const pendingList = sessions.filter(s => s.status === 'pendente');
+            const banner = document.getElementById('pending-banner');
+            const badge = document.getElementById('notification-badge');
+
+            if (pendingList.length === 0) {
+                banner.classList.add('hidden');
+                badge.classList.add('hidden');
+            } else {
+                banner.classList.remove('hidden');
+                badge.classList.remove('hidden');
+                badge.textContent = pendingList.length;
+                document.getElementById('pending-banner-text').textContent =
+                    `${pendingList.length} ${pendingList.length === 1 ? 'sessão passada ainda não foi marcada' : 'sessões passadas ainda não foram marcadas'} como realizada ou falta`;
+            }
+        }
+
+        // 4. Renderizar Gráfico de Evolução do Faturamento
+        function renderRevenueChart() {
+            const container = document.getElementById('revenue-chart');
+            container.innerHTML = '';
+            monthlyRevenue[monthlyRevenue.length - 1].value = metrics.receivedMonth;
+            const maxVal = Math.max(...monthlyRevenue.map(d => d.value), 200);
+
+            monthlyRevenue.forEach((item, index) => {
+                const heightPct = item.value === 0 ? 4 : Math.max(12, Math.round((item.value / maxVal) * 100));
+                const isCurrent = index === monthlyRevenue.length - 1;
+
+                const col = document.createElement('div');
+                col.className = 'flex-1 flex flex-col items-center justify-end h-full group';
+
+                col.innerHTML = `
+                    <span class="text-[10px] font-semibold text-slate-500 mb-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        R$ ${item.value}
+                    </span>
+                    <div 
+                        class="w-full max-w-[44px] rounded-t-lg transition-all duration-500 ${isCurrent ? 'bg-[#165265] hover:bg-[#114150]' : 'bg-[#EBF3F5] hover:bg-[#165265]/40'}"
+                        style="height: ${heightPct}%"
+                        title="${item.label}: R$ ${item.value}"
+                    ></div>
+                `;
+                container.appendChild(col);
+            });
+        }
+
+        // 5. Atualizar KPIs na tela
+        function updateKPIs() {
+            document.getElementById('kpi-done').textContent = metrics.done;
+            document.getElementById('kpi-scheduled').textContent = metrics.scheduled;
+            document.getElementById('kpi-canceled').textContent = metrics.canceled;
+
+            const totalEvaluated = metrics.done + metrics.canceled;
+            const attendance = totalEvaluated === 0 ? 100 : Math.round((metrics.done / totalEvaluated) * 100);
+
+            document.getElementById('kpi-attendance').textContent = `${attendance}%`;
+            document.getElementById('kpi-attendance-bar').style.width = `${attendance}%`;
+
+            document.getElementById('kpi-fin-month').textContent = `R$ ${metrics.receivedMonth}`;
+            document.getElementById('kpi-fin-year').textContent = `R$ ${metrics.receivedYear}`;
+            document.getElementById('kpi-fin-pending').textContent = `R$ ${metrics.pendingFinance}`;
+
+            renderRevenueChart();
+        }
+
+        // 6. Modal Rápido de Sessão
+        function openSessionModal(id) {
+            const session = sessions.find(s => s.id === id);
+            if (!session) return;
+            activeSessionId = id;
+
+            document.getElementById('modal-session-patient').textContent = session.patient;
+            document.getElementById('modal-session-meta').textContent = `Hoje, ${session.time} · ${session.type} · R$ ${session.price}`;
+
+            const badge = document.getElementById('modal-session-badge');
+            if (session.status === 'pendente') {
+                badge.textContent = 'Pendente de confirmação';
+                badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold mb-2 bg-amber-100 text-amber-800';
+            } else if (session.status === 'realizada') {
+                badge.textContent = 'Realizada';
+                badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold mb-2 bg-emerald-100 text-emerald-800';
+            } else if (session.status === 'falta') {
+                badge.textContent = 'Falta registrada';
+                badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold mb-2 bg-rose-100 text-rose-800';
+            } else {
+                badge.textContent = 'Confirmada';
+                badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold mb-2 bg-[#EBF3F5] text-[#165265]';
+            }
+
+            const modal = document.getElementById('session-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSessionModal() {
+            const modal = document.getElementById('session-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeSessionId = null;
+        }
+
+        function updateSessionStatus(newStatus) {
+            const session = sessions.find(s => s.id === activeSessionId);
+            if (!session) return;
+
+            const previousStatus = session.status;
+            session.status = newStatus;
+
+            if (previousStatus === 'pendente' || previousStatus === 'confirmada') {
+                if (newStatus === 'realizada') {
+                    metrics.done += 1;
+                    metrics.receivedMonth += session.price;
+                    metrics.receivedYear += session.price;
+                    metrics.pendingFinance = Math.max(0, metrics.pendingFinance - session.price);
+                    showToast('Sessão realizada!', `A sessão de ${session.patient} (${session.time}) foi concluída e os indicadores foram atualizados.`, 'success');
+                } else if (newStatus === 'falta') {
+                    metrics.canceled += 1;
+                    showToast('Falta registrada', `O comparecimento e o status da sessão de ${session.patient} foram atualizados.`, 'warning');
+                }
+            }
+
+            renderTimelineSessions();
+            updateKPIs();
+            closeSessionModal();
+        }
+
+        // 7. Modal de Agendamento
+        function openScheduleModal() {
+            const modal = document.getElementById('schedule-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeScheduleModal() {
+            const modal = document.getElementById('schedule-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        document.getElementById('schedule-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const patient = document.getElementById('new-patient').value.trim();
+            const time = document.getElementById('new-time').value;
+            const price = Number(document.getElementById('new-price').value) || 0;
+            const type = document.querySelector('input[name="new-type"]:checked').value;
+
+            const newId = Date.now();
+            sessions.push({
+                id: newId,
+                patient,
+                time,
+                type,
+                status: 'confirmada',
+                price
+            });
+
+            metrics.scheduled += 1;
+            metrics.pendingFinance += price;
+
+            // Adiciona também na lista de próximas sessões
+            const list = document.getElementById('upcoming-list');
+            const item = document.createElement('div');
+            item.className = 'p-3.5 rounded-xl bg-[#F4F7F8] hover:bg-[#EBF3F5] border border-slate-200/70 flex items-center justify-between gap-3 transition-colors animate-fade-in';
+            item.innerHTML = `
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-1 h-10 rounded-full bg-[#165265] flex-shrink-0"></div>
+                    <div class="min-w-0">
+                        <p class="sensitive-data text-sm font-semibold text-slate-900 truncate">${patient}</p>
+                        <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                            <span>Hoje · ${time}</span>
+                            <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-medium text-slate-600">${type}</span>
+                        </p>
+                    </div>
+                </div>
+                <button onclick="openSessionModal(${newId})" class="p-2 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-[#165265] transition-colors flex-shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                </button>
+            `;
+            list.prepend(item);
+
+            renderTimelineSessions();
+            updateKPIs();
+            closeScheduleModal();
+            e.target.reset();
+            showToast('Sessão agendada!', `${patient} foi adicionado(a) à sua agenda de hoje às ${time}.`, 'success');
+        });
+
+        // 8. Modo Privacidade
+        function togglePrivacyMode() {
+            isPrivacyOn = !isPrivacyOn;
+            document.body.classList.toggle('privacy-active', isPrivacyOn);
+            document.getElementById('privacy-eye-open').classList.toggle('hidden', isPrivacyOn);
+            document.getElementById('privacy-eye-closed').classList.toggle('hidden', !isPrivacyOn);
+            document.getElementById('privacy-label').textContent = isPrivacyOn ? 'Privado' : 'Privacidade';
+            showToast(
+                isPrivacyOn ? 'Modo Privacidade ativado' : 'Modo Privacidade desativado',
+                isPrivacyOn ? 'Valores financeiros e nomes de pacientes estão ocultos.' : 'Os dados voltaram a ser exibidos.',
+                'info'
+            );
+        }
+
+        // 9. Drawer Mobile
+        function toggleSidebar(open) {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobile-overlay');
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        // Atalho Ctrl + K para busca
+        window.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                document.getElementById('global-search').focus();
+            }
+        });
+
+        // 10. Toast de Notificação
+        let toastTimer;
+        function showToast(title, msg, type = 'info') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-msg').textContent = msg;
+
+            if (type === 'success') {
+                icon.className = 'w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 bg-emerald-50 text-emerald-600';
+                icon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+            } else if (type === 'warning') {
+                icon.className = 'w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 bg-amber-50 text-amber-600';
+                icon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01"/></svg>';
+            } else {
+                icon.className = 'w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 bg-[#EBF3F5] text-[#165265]';
+                icon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01"/></svg>';
+            }
+
+            toast.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-4', 'opacity-0');
+            });
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(hideToast, 4000);
+        }
+
+        function hideToast() {
+            const toast = document.getElementById('toast');
+            toast.classList.add('translate-y-4', 'opacity-0');
+            setTimeout(() => toast.classList.add('hidden'), 300);
+        }
+
+        // Inicialização
+        initTimelineGrid();
+        renderRevenueChart();
+    </script>
+</body>
+</html>

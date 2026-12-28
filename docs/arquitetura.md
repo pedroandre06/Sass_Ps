@@ -29,6 +29,8 @@ frontend/
 infra/            Caddy, backup, restauração e criação do banco
 ```
 
+Temas, telas de acesso e painel estão descritos em [Interface](interface.md).
+
 ## Decisões
 
 **Separação entre clínicas.** Todas usam o mesmo banco, com `clinic_id` em cada tabela e Row Level Security no PostgreSQL. A API informa a clínica no início de cada transação e se conecta com um papel que obedece às políticas. Se uma consulta esquecer o filtro, o banco não devolve linhas de outra clínica. Login, webhooks, worker e painel da plataforma usam um modo de sistema explícito.
